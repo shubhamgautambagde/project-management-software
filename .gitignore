@@ -1,0 +1,15 @@
+# Secrets and local configuration — never commit real credentials
+config.php
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local demo / runtime data
+storage/*.sqlite
+storage/*.sqlite-*
+storage/private/*
+!storage/private/.gitkeep
+!storage/private/.htaccess
+*.log

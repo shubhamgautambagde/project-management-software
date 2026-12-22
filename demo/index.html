@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FlowBoard PM — Project Management Software Demo</title>
+<meta name="description" content="Interactive browser demo of FlowBoard PM: Kanban boards, tasks, dependencies, milestones, time tracking and workload reports. PHP 8.3 + MySQL, no framework.">
+<style>
+:root{
+  --bg:#0b1026; --bg2:#121a3d; --ink:#eef1ff; --muted:#aab4e0; --card:rgba(255,255,255,.06);
+  --line:rgba(255,255,255,.14); --violet:#7c5cff; --cyan:#22d3ee; --amber:#fbbf24; --pink:#f472b6; --green:#34d399;
+  --radius:18px; --shadow:0 24px 60px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:
+  radial-gradient(900px 500px at 85% -5%,rgba(124,92,255,.35),transparent 60%),
+  radial-gradient(800px 480px at -10% 20%,rgba(34,211,238,.22),transparent 60%),
+  linear-gradient(180deg,var(--bg),var(--bg2) 55%,var(--bg));color:var(--ink);line-height:1.6}
+a{color:var(--cyan)}
+.container{max-width:1180px;margin-inline:auto;padding-inline:clamp(18px,4vw,40px)}
+.banner{background:linear-gradient(90deg,#3b2d8f,#0e7490);color:#fff;text-align:center;padding:10px 16px;font-size:.92rem}
+.banner strong{color:#fde68a}
+header.nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);background:rgba(11,16,38,.72);border-bottom:1px solid var(--line)}
+.nav-in{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-block:14px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:1.15rem;color:var(--ink);text-decoration:none}
+.brand svg{flex:none}
+nav.links{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+nav.links a{color:var(--muted);text-decoration:none;font-weight:600}
+nav.links a:hover{color:#fff}
+.btn{display:inline-block;padding:12px 22px;border-radius:999px;font-weight:700;text-decoration:none;border:1px solid transparent;cursor:pointer;font-size:1rem}
+.btn.primary{background:linear-gradient(90deg,var(--violet),var(--cyan));color:#fff;box-shadow:0 10px 30px rgba(124,92,255,.45)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.small{padding:8px 16px;font-size:.92rem}
+.hero{text-align:center;padding:72px 0 34px}
+.eyebrow{display:inline-block;padding:6px 14px;border:1px solid var(--line);border-radius:999px;color:var(--cyan);font-weight:700;font-size:.85rem;letter-spacing:.06em;text-transform:uppercase;background:var(--card)}
+h1{font-size:clamp(2.2rem,6vw,4rem);line-height:1.08;margin:22px auto 16px;max-width:860px}
+.grad{background:linear-gradient(90deg,var(--cyan),var(--violet),var(--pink),var(--amber),var(--cyan));background-size:300% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;animation:slide 7s linear infinite}
+@keyframes slide{to{background-position:300% 0}}
+.hero p.lead{color:var(--muted);font-size:1.18rem;max-width:720px;margin:0 auto 28px}
+.hero-cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.chips{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:26px}
+.chip{padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line);color:var(--muted);font-size:.9rem;font-weight:600}
+.chip b{color:#fff}
+section{padding:56px 0}
+h2{font-size:clamp(1.7rem,4vw,2.5rem);line-height:1.15;margin:0 0 12px}
+.sub{color:var(--muted);max-width:720px;margin:0 0 32px}
+.center{text-align:center}.center .sub{margin-inline:auto}
+/* Interactive demo */
+.demo-shell{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow);padding:clamp(16px,3vw,28px)}
+.demo-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.demo-head h2{margin-bottom:4px}
+.badge{display:inline-block;padding:5px 12px;border-radius:999px;font-size:.8rem;font-weight:800;letter-spacing:.04em}
+.badge.live{background:rgba(52,211,153,.18);color:#6ee7b7;border:1px solid rgba(52,211,153,.45)}
+.progress-wrap{margin:18px 0 6px}
+.progress-meta{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;color:var(--muted);font-weight:600;font-size:.95rem}
+.progress-meta b{color:#fff}
+.progress{height:14px;border-radius:999px;background:rgba(255,255,255,.1);overflow:hidden;margin-top:8px}
+.progress>div{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,var(--cyan),var(--violet),var(--green));transition:width .45s ease}
+.toolbar{display:grid;grid-template-columns:1.4fr 1fr;gap:14px;margin:20px 0}
+.panel{background:rgba(0,0,0,.22);border:1px solid var(--line);border-radius:var(--radius);padding:16px}
+.panel h3{margin:0 0 12px;font-size:1rem}
+form.add{display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr auto;gap:10px}
+label{font-size:.85rem;font-weight:700;color:var(--muted);display:block;margin-bottom:5px}
+input,select,textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#141c42;color:var(--ink);font:inherit}
+input::placeholder{color:#7f8ac2}
+.filters{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}
+.board{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:8px}
+.col{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:var(--radius);padding:14px;min-height:260px}
+.col.dragover{outline:2px dashed var(--cyan);outline-offset:-6px}
+.col h3{margin:0 0 4px;font-size:1rem;display:flex;align-items:center;gap:8px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none}
+.count{margin-left:auto;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:1px 10px;font-size:.82rem;color:var(--muted)}
+.col p.hint{margin:0 0 12px;color:var(--muted);font-size:.83rem}
+.task{background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.05));border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;cursor:grab}
+.task:active{cursor:grabbing}
+.task.dragging{opacity:.45}
+.task h4{margin:0 0 6px;font-size:.98rem;line-height:1.35;overflow-wrap:anywhere}
+.task .meta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.tag{font-size:.72rem;font-weight:800;letter-spacing:.03em;padding:2px 8px;border-radius:999px;text-transform:uppercase}
+.tag.high{background:rgba(244,114,182,.2);color:#f9a8d4}.tag.medium{background:rgba(251,191,36,.18);color:#fcd34d}.tag.low{background:rgba(34,211,238,.16);color:#67e8f9}
+.tag.who{background:rgba(255,255,255,.1);color:var(--muted);text-transform:none;letter-spacing:0}
+.task .actions{display:flex;gap:6px;flex-wrap:wrap}
+.mini{padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);cursor:pointer;font:inherit;font-size:.8rem;font-weight:700}
+.mini:hover{background:rgba(255,255,255,.16)}
+.mini:disabled{opacity:.35;cursor:not-allowed}
+.mini.del{color:#fda4af}
+.empty{color:var(--muted);font-size:.9rem;border:1px dashed var(--line);border-radius:12px;padding:14px;text-align:center}
+.demo-foot{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:center;margin-top:16px;color:var(--muted);font-size:.92rem}
+/* Features / steps / pricing */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:26px}
+.card .icon{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(124,92,255,.4),rgba(34,211,238,.3));margin-bottom:16px}
+.card h3{margin:0 0 8px}.card p{color:var(--muted);margin:0}
+.step-num{font-size:2.2rem;font-weight:900;background:linear-gradient(90deg,var(--cyan),var(--violet));-webkit-background-clip:text;background-clip:text;color:transparent}
+.price-card{text-align:left;position:relative}
+.price-card.featured{border-color:var(--violet);background:linear-gradient(180deg,rgba(124,92,255,.22),rgba(34,211,238,.08));transform:translateY(-8px);box-shadow:var(--shadow)}
+.pop{position:absolute;top:-14px;left:24px;background:linear-gradient(90deg,var(--violet),var(--pink));color:#fff;font-weight:800;font-size:.78rem;padding:5px 12px;border-radius:999px}
+.amount{font-size:2.4rem;font-weight:900;margin:8px 0 2px}
+.per{color:var(--muted);margin:0 0 16px}
+ul.tick{list-style:none;padding:0;margin:0 0 22px;color:var(--muted)}
+ul.tick li{padding:5px 0 5px 26px;position:relative}
+ul.tick li::before{content:"";position:absolute;left:2px;top:13px;width:12px;height:7px;border-left:3px solid var(--green);border-bottom:3px solid var(--green);transform:rotate(-45deg)}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:12px}
+summary{font-weight:800;cursor:pointer}
+details p{color:var(--muted);margin:10px 0 0}
+footer{border-top:1px solid var(--line);padding:36px 0 48px;color:var(--muted)}
+.foot-in{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s ease}
+.reveal.in{opacity:1;transform:none}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:20px 0 14px}
+.tab{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:8px 18px;cursor:pointer;font:inherit;font-weight:800}
+.tab[aria-selected="true"]{background:linear-gradient(90deg,var(--violet),var(--cyan));color:#fff;border-color:transparent}
+.tag.due{background:rgba(255,255,255,.1);color:var(--muted);text-transform:none;letter-spacing:0}
+.tag.overdue{background:rgba(244,114,182,.25);color:#fda4af;text-transform:none;letter-spacing:0}
+.tag.mile{background:rgba(251,191,36,.18);color:#fcd34d;text-transform:none;letter-spacing:0}
+.tag.info{background:rgba(34,211,238,.14);color:#a5f3fc;text-transform:none;letter-spacing:0}
+.statgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:12px 0}
+.stat{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat span{color:var(--muted);font-size:.82rem;font-weight:700}.stat b{display:block;font-size:1.25rem}
+.listrow{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line);align-items:center}
+.listrow:last-child{border-bottom:0}
+.hint2{color:var(--muted);font-size:.9rem;margin:0 0 12px}
+.editor{margin-top:16px;border:1px solid rgba(34,211,238,.45);background:rgba(0,0,0,.28);border-radius:var(--radius);padding:18px}
+.grid2e{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.inline-form{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.inline-form input{flex:1;min-width:140px}
+.checkrow{display:flex;gap:8px;align-items:center;color:var(--muted);font-weight:700;font-size:.9rem}
+.checkrow input{width:auto}
+.plan-msg{margin-top:18px;border:1px solid rgba(251,191,36,.45);background:rgba(251,191,36,.08);border-radius:14px;padding:14px 16px}
+@media(max-width:760px){.statgrid,.grid2e{grid-template-columns:1fr 1fr}}
+@media(max-width:980px){.board{grid-template-columns:repeat(2,1fr)}.grid3{grid-template-columns:1fr 1fr}form.add{grid-template-columns:1fr 1fr}.toolbar{grid-template-columns:1fr}.price-card.featured{transform:none}}
+@media(max-width:620px){.board,.grid3,.filters,form.add{grid-template-columns:1fr}.hero{padding-top:48px}section{padding:42px 0}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.grad{animation:none}.reveal{opacity:1;transform:none;transition:none}.progress>div{transition:none}}
+</style>
+</head>
+<body>
+<div class="banner"><strong>Static browser demo:</strong> the board below works in your browser and saves to localStorage. The full PHP/MySQL app needs your own hosting — it does not run on GitHub Pages.</div>
+
+<header class="nav">
+  <div class="container nav-in">
+    <a class="brand" href="#top" aria-label="FlowBoard PM home">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="2" y="2" width="30" height="30" rx="9" fill="#7c5cff"/><rect x="7" y="8" width="5" height="13" rx="2" fill="#fff"/><rect x="14.5" y="8" width="5" height="18" rx="2" fill="#22d3ee"/><rect x="22" y="8" width="5" height="9" rx="2" fill="#fbbf24"/></svg>
+      FlowBoard PM
+    </a>
+    <nav class="links" aria-label="Main">
+      <a href="#demo">Live demo</a><a href="#features">Features</a><a href="#how">How it works</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a>
+      <a class="btn primary small" href="https://github.com/shubhamgautambagde/project-management-software">Get the code</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <div class="container">
+    <div class="hero">
+      <span class="eyebrow">Project management software</span>
+      <h1>Plan projects. Assign tasks. <span class="grad">Ship on time.</span></h1>
+      <p class="lead">Kanban boards, milestones, dependencies, time tracking and workload reports for agencies and distributed teams — in one self-hosted PHP + MySQL app with no framework and no Composer.</p>
+      <div class="hero-cta">
+        <a class="btn primary" href="#demo">Try the working board</a>
+        <a class="btn ghost" href="#pricing">See pricing in ₹</a>
+      </div>
+      <div class="chips" aria-label="Product facts">
+        <span class="chip"><b>4</b> board columns</span>
+        <span class="chip"><b>5</b> workspace roles</span>
+        <span class="chip"><b>PHP 8.3</b> + MySQL 8</span>
+        <span class="chip"><b>CSV</b> task export</span>
+        <span class="chip"><b>Private</b> projects &amp; attachments</span>
+      </div>
+    </div>
+
+    <section id="demo" aria-labelledby="demo-title" style="padding-top:18px">
+      <div class="demo-shell reveal">
+        <div class="demo-head">
+          <div>
+            <h2 id="demo-title">Try it: live Kanban board</h2>
+            <p class="sub" style="margin-bottom:0">Add a task, drag cards between columns (or use the move buttons), search, filter and delete. Your changes are saved in this browser only — sample data, honestly labeled.</p>
+          </div>
+          <span class="badge live">INTERACTIVE BROWSER DEMO</span>
+        </div>
+
+        <div class="progress-wrap" aria-live="polite">
+          <div class="progress-meta"><span>Project progress: <b id="progressText">0%</b> done</span><span id="progressCounts"></span></div>
+          <div class="progress" role="progressbar" aria-label="Project progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="progressBarWrap"><div id="progressBar"></div></div>
+        </div>
+
+        <div class="panel" style="margin-top:20px">
+<h3>Project</h3>
+<div class="inline-form">
+<div style="flex:1;min-width:180px"><label for="projectPick">Switch project</label><select id="projectPick"></select></div>
+<div style="flex:1;min-width:180px"><label for="newProject">New project name</label><input id="newProject" maxlength="60" placeholder="e.g. Mobile app launch"></div>
+<div><label aria-hidden="true">&nbsp;</label><button class="btn primary small" id="addProject" type="button">Add project</button></div>
+<div><label aria-hidden="true">&nbsp;</label><button class="mini del" id="deleteProject" type="button">Delete project</button></div>
+</div>
+<p class="hint2" id="projectMsg" role="status" style="margin:0">Each project has its own board, milestones and reports — all saved in this browser.</p>
+</div>
+
+<div class="toolbar">
+          <div class="panel">
+            <h3>Add a task</h3>
+            <form class="add" id="addForm">
+              <div><label for="taskTitle">Task title</label><input id="taskTitle" required maxlength="120" placeholder="e.g. Design homepage banner"></div>
+              <div><label for="taskWho">Assignee</label><input id="taskWho" maxlength="40" placeholder="e.g. Asha" value="You"></div>
+<div><label for="taskPriority">Priority</label>
+                <select id="taskPriority"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></div>
+              <div><label for="taskColumn">Column</label>
+                <select id="taskColumn"><option value="todo">To Do</option><option value="progress">In Progress</option><option value="review">Review</option><option value="done">Done</option></select></div>
+              <div><label for="taskDue">Due date</label><input id="taskDue" type="date"></div>
+<div><label aria-hidden="true">&nbsp;</label><button class="btn primary" type="submit" style="width:100%">Add task</button></div>
+            </form>
+          </div>
+          <div class="panel">
+            <h3>Search &amp; filter</h3>
+            <div class="filters">
+              <div><label for="search">Search tasks</label><input id="search" type="search" placeholder="Type to filter…"></div>
+              <div><label for="priorityFilter">Priority</label>
+                <select id="priorityFilter"><option value="all">All priorities</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option></select></div>
+              <div><label for="whoFilter">Assignee</label><select id="whoFilter"><option value="all">Everyone</option></select></div>
+            </div>
+            <label class="checkrow" style="margin-top:10px"><input type="checkbox" id="overdueOnly"> Overdue only</label>
+          </div>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Project workspace">
+<button class="tab" role="tab" aria-selected="true" data-tab="board" type="button">Board</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="milestones" type="button">Milestones</button>
+<button class="tab" role="tab" aria-selected="false" data-tab="reports" type="button">Reports &amp; export</button>
+</div>
+<div data-panel="board"><div class="board" id="board" aria-label="Kanban board"></div></div>
+
+<div data-panel="milestones" hidden><div class="panel">
+<h3>Milestones for <span class="curProject"></span></h3>
+<p class="hint2">Assign tasks to a milestone in the task editor. Progress below is calculated from real task data on this board.</p>
+<div class="inline-form">
+<div style="flex:2;min-width:180px"><label for="mileName">Milestone name</label><input id="mileName" maxlength="80" placeholder="e.g. Client review"></div>
+<div style="flex:1;min-width:150px"><label for="mileDue">Due date</label><input id="mileDue" type="date"></div>
+<div><label aria-hidden="true">&nbsp;</label><button class="btn primary small" id="addMilestone" type="button">Add milestone</button></div>
+</div>
+<p class="hint2" id="mileMsg" role="status"></p>
+<div id="mileList"></div>
+</div></div>
+
+<div data-panel="reports" hidden><div class="panel">
+<h3>Reports for <span class="curProject"></span></h3>
+<p class="hint2">Calculated live from the tasks, time logs and milestones in this browser demo.</p>
+<div id="reportBox"></div>
+<div class="inline-form" style="margin-top:14px">
+<button class="btn primary small" id="exportCsv" type="button">Export tasks CSV</button>
+<button class="btn ghost small" id="exportJson" type="button">Export project JSON</button>
+<button class="btn ghost small" id="copySummary" type="button">Copy project summary</button>
+<button class="btn ghost small" id="notifyBtn" type="button">Email / SMS notifications?</button>
+</div>
+<p class="hint2" id="reportMsg" role="status"></p>
+</div></div>
+
+<div class="editor" id="editor" hidden>
+<h3 style="margin:0 0 4px">Edit task</h3>
+<p class="hint2">Changes save to this browser. Subtasks, comments and time logs below save immediately.</p>
+<div class="grid2e">
+<div><label for="edTitle">Title</label><input id="edTitle" maxlength="120"></div>
+<div><label for="edWho">Assignee</label><input id="edWho" maxlength="40"></div>
+<div><label for="edPriority">Priority</label><select id="edPriority"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></div>
+<div><label for="edColumn">Column</label><select id="edColumn"><option value="todo">To Do</option><option value="progress">In Progress</option><option value="review">Review</option><option value="done">Done</option></select></div>
+<div><label for="edDue">Due date</label><input id="edDue" type="date"></div>
+<div><label for="edEstimate">Estimate (hours)</label><input id="edEstimate" type="number" min="0" step="0.5"></div>
+<div><label for="edMilestone">Milestone</label><select id="edMilestone"><option value="">No milestone</option></select></div>
+<div><label for="edBlockedBy">Blocked by (dependency)</label><select id="edBlockedBy"><option value="">Not blocked</option></select></div>
+</div>
+<div class="inline-form" style="margin-top:12px">
+<button class="btn primary small" id="edSave" type="button">Save task</button>
+<button class="btn ghost small" id="edCancel" type="button">Close editor</button>
+<button class="mini del" id="edDelete" type="button">Delete task</button>
+</div>
+<p class="hint2" id="edMsg" role="status"></p>
+<div class="grid2e">
+<div>
+<h4>Subtasks <span id="subCount"></span></h4>
+<div class="inline-form"><input id="subTitle" maxlength="100" placeholder="New subtask"><button class="mini" id="addSub" type="button">Add subtask</button></div>
+<div id="subList"></div>
+<h4 style="margin-top:18px">Time tracking <span id="timeTotal"></span></h4>
+<div class="inline-form"><input id="timeMinutes" type="number" min="1" step="1" placeholder="Minutes" style="max-width:120px"><input id="timeNote" maxlength="80" placeholder="What did you work on?"><button class="mini" id="addTime" type="button">Log time</button></div>
+<div id="timeList"></div>
+</div>
+<div>
+<h4>Comments</h4>
+<div class="inline-form"><input id="commentText" maxlength="300" placeholder="Write a comment"><button class="mini" id="addComment" type="button">Add comment</button></div>
+<div id="commentList"></div>
+<h4 style="margin-top:18px">Attachment check (demo)</h4>
+<p class="hint2">Validates the full app's rules (5 MB cap, extension allow-list) in your browser. The file itself is <strong>not uploaded or stored</strong> in this static demo — only its name/size are noted on the task.</p>
+<input type="file" id="attachFile">
+<p class="hint2" id="attachMsg" role="status"></p>
+<div id="attachList"></div>
+</div>
+</div>
+</div>
+
+        <div class="demo-foot">
+          <span id="statusLine" aria-live="polite">Drag a card, or use its ← → buttons. Everything persists after refresh.</span>
+          <span style="display:flex;gap:8px;flex-wrap:wrap"><button class="mini" id="exportCsv2" type="button">Export CSV</button><button class="mini" id="resetDemo" type="button">Reset sample data</button></span>
+        </div>
+      </div>
+    </section>
+
+    <section id="features" aria-labelledby="features-title" class="reveal">
+      <h2 id="features-title">Everything a small team needs to stay on track</h2>
+      <p class="sub">These are the features implemented in the full application — not a roadmap wish list.</p>
+      <div class="grid3">
+        <article class="card"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="5" height="7" rx="1"/></svg></div>
+          <h3>Kanban with safe concurrent moves</h3><p>To Do / In Progress / Review / Done with drag-and-drop, a keyboard-accessible move control, and optimistic locking so two people moving the same card conflict safely (HTTP 409) instead of overwriting each other.</p></article>
+        <article class="card"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h10M4 18h13"/><circle cx="19" cy="17" r="3"/></svg></div>
+          <h3>Tasks, subtasks &amp; filters</h3><p>Status, priority, assignee, due date, estimate, milestone and parent task — plus a global list with search, overdue filters, sorting, pagination and CSV export.</p></article>
+        <article class="card"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="18" cy="18" r="3"/><path d="M8.5 8.5 15.5 15.5M18 6h-6M6 18v-6"/></svg></div>
+          <h3>Dependencies without loops</h3><p>Same-project task dependencies with circular-dependency rejection, blocked-by warnings and an overdue-dependency report.</p></article>
+        <article class="card"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><path d="M5 21V4"/><path d="M5 4h12l-2.5 4L17 12H5"/></svg></div>
+          <h3>Milestones &amp; progress</h3><p>Create milestones, mark them done or reopen them, and watch per-milestone and per-project progress bars update from real task data.</p></article>
+        <article class="card"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg></div>
+          <h3>Time tracking &amp; workload</h3><p>Log minutes per task; see totals per task, project and member, plus a workload report (open / overdue / estimated) before someone burns out.</p></article>
+        <article class="card"><div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+          <h3>Roles, private projects &amp; files</h3><p>Workspace roles (owner/admin/manager/member/viewer), project roles, private projects, comments, in-app notifications and authorization-checked private attachments (5 MB cap, extension allow-list).</p></article>
+      </div>
+    </section>
+
+    <section id="how" aria-labelledby="how-title" class="reveal">
+      <h2 id="how-title">How it works</h2>
+      <p class="sub">From download to a working team board in three steps.</p>
+      <div class="grid3">
+        <article class="card"><div class="step-num">01</div><h3>Install on your hosting</h3><p>Upload to PHP 8.3 hosting, import the MySQL schema, copy <code>config.example.php</code> to <code>config.php</code>, run the one-time installer, then delete it. No Composer, no framework.</p></article>
+        <article class="card"><div class="step-num">02</div><h3>Create workspaces &amp; projects</h3><p>Register, create a workspace, add members by email, and set up workspace-visible or private projects with milestones.</p></article>
+        <article class="card"><div class="step-num">03</div><h3>Run the board every day</h3><p>Drag tasks across the board, log time, comment, attach files, and check the dashboard, overdue list and workload reports. A daily cron adds overdue notifications.</p></article>
+      </div>
+    </section>
+
+    <section id="pricing" aria-labelledby="pricing-title" class="reveal">
+      <div class="center"><h2 id="pricing-title">Simple pricing in rupees</h2>
+      <p class="sub">Sample pricing for demonstration. The payment gateway is not connected and plan limits are not enforced in this build — set real prices and connect payments before selling subscriptions.</p></div>
+      <div class="grid3">
+        <article class="card price-card"><h3>Starter</h3><p class="amount">₹0</p><p class="per">per month</p>
+          <ul class="tick"><li>Up to 5 members (sample limit)</li><li>3 projects (sample limit)</li><li>Kanban board &amp; tasks</li><li>In-app notifications</li></ul>
+          <button class="btn ghost plan-btn" type="button" data-plan="Starter — ₹0/month (sample limits)">Choose Starter</button></article>
+        <article class="card price-card featured"><span class="pop">MOST POPULAR</span><h3>Team</h3><p class="amount">₹999</p><p class="per">per month</p>
+          <ul class="tick"><li>Unlimited projects (sample)</li><li>Dependencies &amp; milestones</li><li>Time tracking &amp; workload reports</li><li>Private projects &amp; attachments</li></ul>
+          <button class="btn primary plan-btn" type="button" data-plan="Team — ₹999/month (sample price)">Choose Team</button></article>
+        <article class="card price-card"><h3>Business</h3><p class="amount">₹2,499</p><p class="per">per month</p>
+          <ul class="tick"><li>Everything in Team (sample)</li><li>Priority support (sample)</li><li>Multiple workspaces</li><li>Admin area &amp; audit log</li></ul>
+          <button class="btn ghost plan-btn" type="button" data-plan="Business — ₹2,499/month (sample price)">Choose Business</button></article>
+      </div>
+      <div class="plan-msg" id="planMsg" role="status">Sample pricing only — pick a plan to see exactly what happens (no checkout, no payment, limits not enforced). Or <a href="#demo">try the working board</a>.</div>
+    </section>
+
+    <section id="faq" aria-labelledby="faq-title" class="reveal">
+      <h2 id="faq-title">FAQ &amp; honest limits</h2>
+      <p class="sub">What this build does — and what it deliberately does not claim.</p>
+      <details><summary>Does the full app run on GitHub Pages?</summary><p>No. This page is a static browser demo. The full application is PHP 8.3 + MySQL 8 and needs your own hosting (shared hosting / cPanel works). A labeled SQLite demo mode is included for local try-outs.</p></details>
+      <details><summary>Are email or SMS notifications sent?</summary><p>No — email/SMS are not connected and nothing is faked. Assignments, status changes, comments and overdue items create in-app notifications only. Password-reset links appear only in demo mode; connect a mail provider before production use.</p></details>
+      <details><summary>Can I take payments with it today?</summary><p>No. Pricing is sample pricing, there is no checkout, and plan limits are not enforced. Connect a payment provider and set real prices first.</p></details>
+      <details><summary>What about calendar sync and cloud storage?</summary><p>Not connected. Attachments are stored in a local private folder with random names, a 5 MB cap and an extension allow-list; downloads are authorization-checked.</p></details>
+      <details><summary>Can I customize board columns or collaborate in real time?</summary><p>Board columns are the four fixed statuses (To Do / In Progress / Review / Done); custom columns are a future step. There is no real-time collaboration — concurrent edits use optimistic locking plus refresh.</p></details>
+      <details><summary>How do I invite teammates?</summary><p>They register first, then a workspace owner, admin or manager adds them by email under Members. Private projects stay visible only to project members (and the workspace owner/admin).</p></details>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <div class="container foot-in">
+    <div><strong style="color:var(--ink)">FlowBoard PM</strong> — Project Management Software<br>Core PHP 8.3 + MySQL 8 · vanilla CSS/JS · no framework, no Composer</div>
+    <div><a href="https://github.com/shubhamgautambagde/project-management-software">github.com/shubhamgautambagde/project-management-software</a><br>Static demo — full app needs your own PHP hosting.</div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+  var KEY="flowboard-pm-demo-v2", OLDKEY="flowboard-pm-demo-v1";
+  var COLUMNS=[
+    {id:"todo",label:"To Do",color:"#22d3ee",hint:"Ready to start"},
+    {id:"progress",label:"In Progress",color:"#7c5cff",hint:"Being worked on"},
+    {id:"review",label:"Review",color:"#fbbf24",hint:"Waiting for a check"},
+    {id:"done",label:"Done",color:"#34d399",hint:"Shipped"}
+  ];
+  function dstr(offset){var d=new Date(Date.now()+offset*864e5);return d.toISOString().slice(0,10)}
+  function uid(p){return p+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+  function seed(){
+    return {
+      projects:[{id:"p1",name:"Website Launch (sample)"},{id:"p2",name:"Mobile App (sample)"}],
+      activeProjectId:"p1",
+      milestones:[
+        {id:"m1",projectId:"p1",name:"Launch v1",due:dstr(14),done:false},
+        {id:"m2",projectId:"p1",name:"Client review",due:dstr(5),done:false},
+        {id:"m3",projectId:"p2",name:"Beta release",due:dstr(21),done:false}
+      ],
+      tasks:[
+        {id:"t1",projectId:"p1",title:"Design landing page hero",priority:"high",who:"Asha",col:"progress",due:dstr(2),estimateHrs:6,milestoneId:"m1",blockedBy:"",subtasks:[{id:"s1",title:"Wireframe",done:true},{id:"s2",title:"Final artwork",done:false}],comments:[{id:"c1",text:"Client liked option B.",at:dstr(-1)}],timeLogs:[{id:"l1",minutes:90,note:"Wireframe",at:dstr(-1)}],attachments:[]},
+        {id:"t2",projectId:"p1",title:"Write project brief",priority:"medium",who:"Rahul",col:"done",due:dstr(-3),estimateHrs:3,milestoneId:"m2",blockedBy:"",subtasks:[],comments:[],timeLogs:[{id:"l2",minutes:120,note:"Brief draft",at:dstr(-3)}],attachments:[]},
+        {id:"t3",projectId:"p1",title:"Set up client workspace",priority:"medium",who:"Meera",col:"done",due:dstr(-2),estimateHrs:2,milestoneId:"m2",blockedBy:"",subtasks:[],comments:[],timeLogs:[],attachments:[]},
+        {id:"t4",projectId:"p1",title:"Review homepage copy",priority:"low",who:"Asha",col:"review",due:dstr(1),estimateHrs:2,milestoneId:"m2",blockedBy:"t1",subtasks:[],comments:[],timeLogs:[],attachments:[]},
+        {id:"t5",projectId:"p1",title:"Prepare milestone plan",priority:"high",who:"Kabir",col:"todo",due:dstr(-1),estimateHrs:4,milestoneId:"m1",blockedBy:"",subtasks:[{id:"s3",title:"List deliverables",done:false}],comments:[],timeLogs:[],attachments:[]},
+        {id:"t6",projectId:"p1",title:"Log this week's time entries",priority:"low",who:"Rahul",col:"todo",due:dstr(3),estimateHrs:1,milestoneId:"",blockedBy:"",subtasks:[],comments:[],timeLogs:[],attachments:[]},
+        {id:"t7",projectId:"p1",title:"Fix board drag-and-drop on mobile",priority:"high",who:"Meera",col:"progress",due:dstr(4),estimateHrs:8,milestoneId:"m1",blockedBy:"",subtasks:[],comments:[],timeLogs:[{id:"l3",minutes:45,note:"Reproduced on Android",at:dstr(0)}],attachments:[]},
+        {id:"t8",projectId:"p1",title:"Export task list to CSV for client",priority:"medium",who:"Kabir",col:"review",due:dstr(0),estimateHrs:1,milestoneId:"m2",blockedBy:"",subtasks:[],comments:[],timeLogs:[],attachments:[]},
+        {id:"t9",projectId:"p2",title:"Sketch onboarding screens",priority:"medium",who:"Asha",col:"todo",due:dstr(6),estimateHrs:5,milestoneId:"m3",blockedBy:"",subtasks:[],comments:[],timeLogs:[],attachments:[]},
+        {id:"t10",projectId:"p2",title:"Set up beta tester list",priority:"low",who:"You",col:"progress",due:dstr(9),estimateHrs:2,milestoneId:"m3",blockedBy:"",subtasks:[],comments:[],timeLogs:[],attachments:[]}
+      ]
+    };
+  }
+  function normalizeTask(t,projectId){
+    t.projectId=t.projectId||projectId||"p1";t.who=t.who||"You";t.due=t.due||"";t.estimateHrs=t.estimateHrs||0;
+    t.milestoneId=t.milestoneId||"";t.blockedBy=t.blockedBy||"";
+    t.subtasks=t.subtasks||[];t.comments=t.comments||[];t.timeLogs=t.timeLogs||[];t.attachments=t.attachments||[];
+    return t;
+  }
+  function load(){
+    try{var raw=localStorage.getItem(KEY);if(raw){var d=JSON.parse(raw);
+      if(d&&Array.isArray(d.projects)&&Array.isArray(d.tasks)){d.milestones=d.milestones||[];d.tasks.forEach(function(t){normalizeTask(t)});return d;}}}catch(e){}
+    try{var old=JSON.parse(localStorage.getItem(OLDKEY)||"null");
+      if(Array.isArray(old)&&old.length){var st=seed();st.tasks=old.map(function(t){return normalizeTask(t,"p1")});return st;}}catch(e){}
+    return seed();
+  }
+  var state=load();
+  var editingId=null;
+  function $(id){return document.getElementById(id)}
+  var board=$("board"),searchEl=$("search"),filterEl=$("priorityFilter"),whoEl=$("whoFilter"),statusEl=$("statusLine");
+  function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+  function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function colIndex(id){for(var i=0;i<COLUMNS.length;i++)if(COLUMNS[i].id===id)return i;return 0}
+  function colLabel(id){return COLUMNS[colIndex(id)].label}
+  function project(){return state.projects.filter(function(p){return p.id===state.activeProjectId})[0]||state.projects[0]}
+  function tasks(){return state.tasks.filter(function(t){return t.projectId===state.activeProjectId})}
+  function milestones(){return state.milestones.filter(function(m){return m.projectId===state.activeProjectId})}
+  function find(id){return state.tasks.filter(function(t){return t.id===id})[0]||null}
+  function mileName(id){var m=state.milestones.filter(function(x){return x.id===id})[0];return m?m.name:""}
+  function isOverdue(t){return t.due&&t.col!=="done"&&t.due<dstr(0)}
+  function timeMins(t){return t.timeLogs.reduce(function(a,l){return a+(+l.minutes||0)},0)}
+  function fmtTime(mins){return Math.floor(mins/60)+"h "+(mins%60)+"m"}
+  function visible(t){
+    var q=searchEl.value.trim().toLowerCase();
+    if(filterEl.value!=="all"&&t.priority!==filterEl.value)return false;
+    if(whoEl.value!=="all"&&t.who!==whoEl.value)return false;
+    if($("overdueOnly").checked&&!isOverdue(t))return false;
+    if(q&&(t.title+" "+t.who+" "+mileName(t.milestoneId)).toLowerCase().indexOf(q)===-1)return false;
+    return true;
+  }
+  function rebuildPickers(){
+    var pp=$("projectPick");pp.innerHTML="";
+    state.projects.forEach(function(p){var o=document.createElement("option");o.value=p.id;o.textContent=p.name;pp.appendChild(o)});
+    pp.value=state.activeProjectId;
+    document.querySelectorAll(".curProject").forEach(function(el){el.textContent=project().name});
+    var cur=whoEl.value,people=[];
+    tasks().forEach(function(t){if(people.indexOf(t.who)===-1)people.push(t.who)});
+    whoEl.innerHTML='<option value="all">Everyone</option>';
+    people.sort().forEach(function(w){var o=document.createElement("option");o.value=w;o.textContent=w;whoEl.appendChild(o)});
+    whoEl.value=people.indexOf(cur)>=0?cur:"all";
+  }
+  function render(){
+    rebuildPickers();
+    board.innerHTML="";
+    var list=tasks();
+    COLUMNS.forEach(function(col,ci){
+      var inCol=list.filter(function(t){return t.col===col.id});
+      var shown=inCol.filter(visible);
+      var section=document.createElement("div");
+      section.className="col";section.dataset.col=col.id;
+      section.innerHTML="<h3><span class='dot' style='background:"+col.color+"'></span>"+col.label+
+        "<span class='count'>"+inCol.length+"</span></h3><p class='hint'>"+col.hint+"</p>";
+      if(!shown.length){
+        var empty=document.createElement("div");empty.className="empty";
+        empty.textContent=inCol.length?"No tasks match your filter.":"No tasks here yet — drag one in.";
+        section.appendChild(empty);
+      }
+      shown.forEach(function(t){
+        var card=document.createElement("article");
+        card.className="task";card.draggable=true;card.dataset.id=t.id;
+        var subDone=t.subtasks.filter(function(x){return x.done}).length;
+        var blocker=t.blockedBy?find(t.blockedBy):null;
+        var tags="<span class='tag "+t.priority+"'>"+t.priority+"</span><span class='tag who'>"+esc(t.who)+"</span>";
+        if(t.due)tags+="<span class='tag "+(isOverdue(t)?"overdue":"due")+"'>"+(isOverdue(t)?"Overdue ":"Due ")+esc(t.due)+"</span>";
+        if(t.milestoneId)tags+="<span class='tag mile'>"+esc(mileName(t.milestoneId))+"</span>";
+        if(t.subtasks.length)tags+="<span class='tag info'>Subtasks "+subDone+"/"+t.subtasks.length+"</span>";
+        if(t.comments.length)tags+="<span class='tag info'>"+t.comments.length+" comment"+(t.comments.length>1?"s":"")+"</span>";
+        if(timeMins(t))tags+="<span class='tag info'>"+fmtTime(timeMins(t))+" logged</span>";
+        if(blocker&&blocker.col!=="done")tags+="<span class='tag overdue'>Blocked by: "+esc(blocker.title)+"</span>";
+        card.innerHTML="<h4>"+esc(t.title)+"</h4><div class='meta'>"+tags+"</div>"+
+          "<div class='actions'>"+
+          "<button type='button' class='mini' data-act='edit'>Edit</button>"+
+          "<button type='button' class='mini' data-act='left' aria-label='Move left' "+(ci===0?"disabled":"")+">&larr; Move</button>"+
+          "<button type='button' class='mini' data-act='right' aria-label='Move right' "+(ci===COLUMNS.length-1?"disabled":"")+">Move &rarr;</button>"+
+          "<button type='button' class='mini del' data-act='delete'>Delete</button></div>";
+        card.addEventListener("dragstart",function(e){card.classList.add("dragging");e.dataTransfer.setData("text/plain",t.id);e.dataTransfer.effectAllowed="move"});
+        card.addEventListener("dragend",function(){card.classList.remove("dragging")});
+        card.querySelectorAll("button").forEach(function(btn){btn.addEventListener("click",function(){act(t.id,btn.dataset.act)})});
+        section.appendChild(card);
+      });
+      section.addEventListener("dragover",function(e){e.preventDefault();section.classList.add("dragover")});
+      section.addEventListener("dragleave",function(){section.classList.remove("dragover")});
+      section.addEventListener("drop",function(e){e.preventDefault();section.classList.remove("dragover");moveTo(e.dataTransfer.getData("text/plain"),col.id)});
+      board.appendChild(section);
+    });
+    var total=list.length,done=list.filter(function(t){return t.col==="done"}).length;
+    var pct=total?Math.round(done/total*100):0;
+    $("progressBar").style.width=pct+"%";$("progressText").textContent=pct+"%";
+    $("progressCounts").textContent=done+" of "+total+" tasks done in "+project().name;
+    $("progressBarWrap").setAttribute("aria-valuenow",String(pct));
+    renderMilestones();renderReports();save();
+  }
+  function moveTo(id,colId){
+    var t=find(id);if(!t||t.col===colId)return;
+    t.col=colId;render();
+    statusEl.textContent="Moved “"+t.title+"” to "+colLabel(colId)+". Saved in this browser.";
+  }
+  function act(id,action){
+    var t=find(id);if(!t)return;
+    if(action==="edit"){openEditor(id);return}
+    if(action==="delete"){
+      state.tasks=state.tasks.filter(function(x){return x.id!==id});
+      state.tasks.forEach(function(x){if(x.blockedBy===id)x.blockedBy=""});
+      if(editingId===id)closeEditor();
+      render();statusEl.textContent="Deleted “"+t.title+"”. Saved in this browser.";return;
+    }
+    var next=colIndex(t.col)+(action==="right"?1:-1);
+    if(next<0||next>=COLUMNS.length)return;
+    moveTo(id,COLUMNS[next].id);
+  }
+  /* Tabs */
+  document.querySelectorAll(".tab").forEach(function(tab){tab.addEventListener("click",function(){
+    document.querySelectorAll(".tab").forEach(function(t){t.setAttribute("aria-selected",t===tab?"true":"false")});
+    document.querySelectorAll("[data-panel]").forEach(function(pn){pn.hidden=pn.dataset.panel!==tab.dataset.tab});
+    if(tab.dataset.tab==="reports")renderReports();
+    if(tab.dataset.tab==="milestones")renderMilestones();
+  })});
+  /* Projects */
+  $("projectPick").addEventListener("change",function(){
+    state.activeProjectId=this.value;closeEditor();render();
+    $("projectMsg").textContent="Switched to "+project().name+" ("+tasks().length+" tasks).";
+    statusEl.textContent="Project: "+project().name;
+  });
+  $("addProject").addEventListener("click",function(){
+    var name=$("newProject").value.trim();
+    if(!name){$("projectMsg").textContent="Type a project name first.";return}
+    var p={id:uid("p"),name:name};state.projects.push(p);state.activeProjectId=p.id;
+    $("newProject").value="";closeEditor();render();
+    $("projectMsg").textContent="Created and switched to “"+name+"”. Add your first task below.";
+  });
+  $("deleteProject").addEventListener("click",function(){
+    if(state.projects.length<=1){$("projectMsg").textContent="Keep at least one project — add another before deleting this one.";return}
+    var name=project().name,pid=state.activeProjectId;
+    state.projects=state.projects.filter(function(p){return p.id!==pid});
+    state.tasks=state.tasks.filter(function(t){return t.projectId!==pid});
+    state.milestones=state.milestones.filter(function(m){return m.projectId!==pid});
+    state.activeProjectId=state.projects[0].id;closeEditor();render();
+    $("projectMsg").textContent="Deleted project “"+name+"” and its tasks from this browser. Now showing "+project().name+".";
+  });
+  /* Add task */
+  $("addForm").addEventListener("submit",function(e){
+    e.preventDefault();
+    var title=$("taskTitle").value.trim();if(!title)return;
+    var t=normalizeTask({id:uid("t"),projectId:state.activeProjectId,title:title,
+      priority:$("taskPriority").value,who:$("taskWho").value.trim()||"You",
+      col:$("taskColumn").value,due:$("taskDue").value});
+    state.tasks.push(t);$("taskTitle").value="";
+    render();statusEl.textContent="Added “"+title+"” for "+t.who+" in "+project().name+". Saved in this browser.";
+  });
+  searchEl.addEventListener("input",render);
+  filterEl.addEventListener("change",render);
+  whoEl.addEventListener("change",render);
+  $("overdueOnly").addEventListener("change",render);
+  $("resetDemo").addEventListener("click",function(){
+    state=seed();searchEl.value="";filterEl.value="all";$("overdueOnly").checked=false;closeEditor();render();
+    statusEl.textContent="Sample data restored (2 projects, milestones, subtasks, comments and time logs).";
+  });
+  /* Editor */
+  function openEditor(id){
+    var t=find(id);if(!t)return;editingId=id;
+    $("edTitle").value=t.title;$("edWho").value=t.who;$("edPriority").value=t.priority;
+    $("edColumn").value=t.col;$("edDue").value=t.due||"";$("edEstimate").value=t.estimateHrs||"";
+    var ms=$("edMilestone");ms.innerHTML='<option value="">No milestone</option>';
+    milestones().forEach(function(m){var o=document.createElement("option");o.value=m.id;o.textContent=m.name;ms.appendChild(o)});
+    ms.value=t.milestoneId||"";
+    var bb=$("edBlockedBy");bb.innerHTML='<option value="">Not blocked</option>';
+    tasks().filter(function(x){return x.id!==id}).forEach(function(x){var o=document.createElement("option");o.value=x.id;o.textContent=x.title+" ("+colLabel(x.col)+")";bb.appendChild(o)});
+    bb.value=t.blockedBy||"";
+    $("edMsg").textContent="Editing “"+t.title+"”.";$("attachMsg").textContent="";
+    $("editor").hidden=false;renderEditorLists();
+    $("editor").scrollIntoView({behavior:"smooth",block:"nearest"});
+  }
+  function closeEditor(){editingId=null;$("editor").hidden=true}
+  function editing(){return editingId?find(editingId):null}
+  $("edCancel").addEventListener("click",function(){closeEditor();statusEl.textContent="Editor closed."});
+  $("edDelete").addEventListener("click",function(){if(editingId)act(editingId,"delete")});
+  $("edSave").addEventListener("click",function(){
+    var t=editing();if(!t)return;
+    var title=$("edTitle").value.trim();
+    if(!title){$("edMsg").textContent="Title cannot be empty.";return}
+    var blockedBy=$("edBlockedBy").value;
+    /* circular dependency check */
+    var seen={},cur=blockedBy;
+    while(cur){if(cur===t.id){$("edMsg").textContent="Circular dependency rejected: that chain leads back to this task.";return}
+      if(seen[cur])break;seen[cur]=1;var bt=find(cur);cur=bt?bt.blockedBy:""}
+    t.title=title;t.who=$("edWho").value.trim()||"You";t.priority=$("edPriority").value;
+    t.col=$("edColumn").value;t.due=$("edDue").value;
+    t.estimateHrs=Math.max(0,parseFloat($("edEstimate").value)||0);
+    t.milestoneId=$("edMilestone").value;t.blockedBy=blockedBy;
+    render();openEditor(t.id);
+    $("edMsg").textContent="Saved “"+t.title+"” — "+t.who+", "+t.priority+" priority, "+colLabel(t.col)+(t.due?", due "+t.due:"")+".";
+    statusEl.textContent="Updated “"+t.title+"”. Saved in this browser.";
+  });
+  function renderEditorLists(){
+    var t=editing();if(!t)return;
+    var subDone=t.subtasks.filter(function(x){return x.done}).length;
+    $("subCount").textContent=t.subtasks.length?"("+subDone+"/"+t.subtasks.length+" done)":"";
+    var sl=$("subList");sl.innerHTML=t.subtasks.length?"":"<p class='hint2'>No subtasks yet.</p>";
+    t.subtasks.forEach(function(sub,i){
+      var row=document.createElement("div");row.className="listrow";
+      var left=document.createElement("label");left.className="checkrow";
+      var cb=document.createElement("input");cb.type="checkbox";cb.checked=sub.done;
+      cb.addEventListener("change",function(){sub.done=cb.checked;render();renderEditorLists()});
+      left.appendChild(cb);left.appendChild(document.createTextNode(sub.title));
+      if(sub.done)left.style.textDecoration="line-through";
+      var del=document.createElement("button");del.type="button";del.className="mini del";del.textContent="Delete";
+      del.addEventListener("click",function(){t.subtasks.splice(i,1);render();renderEditorLists()});
+      row.appendChild(left);row.appendChild(del);sl.appendChild(row);
+    });
+    $("timeTotal").textContent="("+fmtTime(timeMins(t))+" total)";
+    var tl=$("timeList");tl.innerHTML=t.timeLogs.length?"":"<p class='hint2'>No time logged yet.</p>";
+    t.timeLogs.forEach(function(log,i){
+      var row=document.createElement("div");row.className="listrow";
+      row.innerHTML="<span><strong>"+log.minutes+" min</strong> · "+esc(log.note||"Work")+" · "+esc(log.at)+"</span>";
+      var del=document.createElement("button");del.type="button";del.className="mini del";del.textContent="Delete";
+      del.addEventListener("click",function(){t.timeLogs.splice(i,1);render();renderEditorLists()});
+      row.appendChild(del);tl.appendChild(row);
+    });
+    var cl=$("commentList");cl.innerHTML=t.comments.length?"":"<p class='hint2'>No comments yet.</p>";
+    t.comments.forEach(function(c,i){
+      var row=document.createElement("div");row.className="listrow";
+      row.innerHTML="<span>"+esc(c.text)+"<br><span class='hint2' style='margin:0'>"+esc(c.at)+"</span></span>";
+      var del=document.createElement("button");del.type="button";del.className="mini del";del.textContent="Delete";
+      del.addEventListener("click",function(){t.comments.splice(i,1);render();renderEditorLists()});
+      row.appendChild(del);cl.appendChild(row);
+    });
+    var al=$("attachList");al.innerHTML="";
+    t.attachments.forEach(function(a,i){
+      var row=document.createElement("div");row.className="listrow";
+      row.innerHTML="<span>"+esc(a.name)+" <span class='hint2' style='margin:0'>("+Math.round(a.size/1024)+" KB, name only — not stored)</span></span>";
+      var del=document.createElement("button");del.type="button";del.className="mini del";del.textContent="Remove";
+      del.addEventListener("click",function(){t.attachments.splice(i,1);render();renderEditorLists()});
+      row.appendChild(del);al.appendChild(row);
+    });
+  }
+  $("addSub").addEventListener("click",function(){
+    var t=editing(),title=$("subTitle").value.trim();if(!t||!title)return;
+    t.subtasks.push({id:uid("s"),title:title,done:false});$("subTitle").value="";
+    render();renderEditorLists();$("edMsg").textContent="Subtask added.";
+  });
+  $("addComment").addEventListener("click",function(){
+    var t=editing(),text=$("commentText").value.trim();if(!t||!text)return;
+    t.comments.push({id:uid("c"),text:text,at:dstr(0)});$("commentText").value="";
+    render();renderEditorLists();$("edMsg").textContent="Comment added (in-app only — no email/SMS is sent in this demo).";
+  });
+  $("addTime").addEventListener("click",function(){
+    var t=editing(),mins=parseInt($("timeMinutes").value,10);
+    if(!t)return;
+    if(!mins||mins<=0){$("edMsg").textContent="Enter minutes greater than 0 to log time.";return}
+    t.timeLogs.push({id:uid("l"),minutes:mins,note:$("timeNote").value.trim(),at:dstr(0)});
+    $("timeMinutes").value="";$("timeNote").value="";
+    render();renderEditorLists();$("edMsg").textContent="Logged "+mins+" minutes. Total on this task: "+fmtTime(timeMins(t))+".";
+  });
+  $("attachFile").addEventListener("change",function(){
+    var t=editing(),f=this.files&&this.files[0];if(!t||!f)return;
+    var ext=(f.name.split(".").pop()||"").toLowerCase();
+    var ok=["pdf","png","jpg","jpeg","gif","txt","md","csv","doc","docx","xls","xlsx","zip"];
+    if(f.size>5*1024*1024){$("attachMsg").textContent="Rejected: "+f.name+" is over the 5 MB cap.";this.value="";return}
+    if(ok.indexOf(ext)===-1){$("attachMsg").textContent="Rejected: ."+ext+" is not in the extension allow-list.";this.value="";return}
+    t.attachments.push({name:f.name,size:f.size});this.value="";
+    render();renderEditorLists();
+    $("attachMsg").textContent="Accepted by the demo rules: "+f.name+". Honest limit: the file was not uploaded or stored — only its name/size are noted here. The full app stores it in a private folder with authorization-checked downloads.";
+  });
+  /* Milestones */
+  function mileProgress(m){
+    var list=tasks().filter(function(t){return t.milestoneId===m.id});
+    var done=list.filter(function(t){return t.col==="done"}).length;
+    return {total:list.length,done:done,pct:list.length?Math.round(done/list.length*100):(m.done?100:0)};
+  }
+  function renderMilestones(){
+    var box=$("mileList");if(!box)return;box.innerHTML="";
+    var list=milestones();
+    if(!list.length){box.innerHTML="<p class='hint2'>No milestones in this project yet — add one above.</p>";return}
+    list.forEach(function(m){
+      var pr=mileProgress(m);
+      var row=document.createElement("div");row.className="listrow";
+      row.innerHTML="<span><strong>"+esc(m.name)+"</strong> "+(m.done?"<span class='tag info'>Done</span>":"")+
+        "<br><span class='hint2' style='margin:0'>"+(m.due?"Due "+esc(m.due)+" · ":"")+pr.done+"/"+pr.total+" tasks done · "+pr.pct+"%</span>"+
+        "<span class='progress' style='display:block;max-width:320px'><span style='display:block;height:100%;width:"+pr.pct+"%;border-radius:999px;background:linear-gradient(90deg,var(--cyan),var(--green))'></span></span></span>";
+      var btns=document.createElement("span");
+      var toggle=document.createElement("button");toggle.type="button";toggle.className="mini";
+      toggle.textContent=m.done?"Reopen":"Mark done";
+      toggle.addEventListener("click",function(){m.done=!m.done;render();$("mileMsg").textContent="Milestone “"+m.name+"” "+(m.done?"marked done.":"reopened.")});
+      var del=document.createElement("button");del.type="button";del.className="mini del";del.textContent="Delete";
+      del.addEventListener("click",function(){
+        state.milestones=state.milestones.filter(function(x){return x.id!==m.id});
+        state.tasks.forEach(function(t){if(t.milestoneId===m.id)t.milestoneId=""});
+        render();$("mileMsg").textContent="Milestone “"+m.name+"” deleted; its tasks were unassigned, not deleted."});
+      btns.appendChild(toggle);btns.appendChild(del);row.appendChild(btns);box.appendChild(row);
+    });
+  }
+  $("addMilestone").addEventListener("click",function(){
+    var name=$("mileName").value.trim();
+    if(!name){$("mileMsg").textContent="Type a milestone name first.";return}
+    state.milestones.push({id:uid("m"),projectId:state.activeProjectId,name:name,due:$("mileDue").value,done:false});
+    $("mileName").value="";$("mileDue").value="";render();
+    $("mileMsg").textContent="Milestone “"+name+"” added to "+project().name+". Assign tasks via Edit → Milestone.";
+  });
+  /* Reports + export */
+  function reportData(){
+    var list=tasks();
+    var byWho={};
+    list.forEach(function(t){
+      byWho[t.who]=byWho[t.who]||{open:0,done:0,overdue:0,mins:0,est:0};
+      if(t.col==="done")byWho[t.who].done++;else byWho[t.who].open++;
+      if(isOverdue(t))byWho[t.who].overdue++;
+      byWho[t.who].mins+=timeMins(t);byWho[t.who].est+=(+t.estimateHrs||0);
+    });
+    return {
+      total:list.length,
+      done:list.filter(function(t){return t.col==="done"}).length,
+      open:list.filter(function(t){return t.col!=="done"}).length,
+      overdue:list.filter(isOverdue),
+      high:list.filter(function(t){return t.priority==="high"&&t.col!=="done"}).length,
+      mins:list.reduce(function(a,t){return a+timeMins(t)},0),
+      est:list.reduce(function(a,t){return a+(+t.estimateHrs||0)},0),
+      byWho:byWho
+    };
+  }
+  function renderReports(){
+    var box=$("reportBox");if(!box)return;
+    var r=reportData();
+    var pct=r.total?Math.round(r.done/r.total*100):0;
+    var whoRows=Object.keys(r.byWho).sort().map(function(w){var x=r.byWho[w];
+      return "<div class='listrow'><span><strong>"+esc(w)+"</strong></span><span>"+x.open+" open · "+x.done+" done · "+x.overdue+" overdue · "+fmtTime(x.mins)+" logged · "+x.est+"h estimated</span></div>"}).join("");
+    var overdueRows=r.overdue.length?r.overdue.map(function(t){
+      return "<div class='listrow'><span>"+esc(t.title)+" <span class='hint2' style='margin:0'>("+esc(t.who)+", due "+esc(t.due)+")</span></span><button type='button' class='mini' data-edit-overdue='"+t.id+"'>Edit</button></div>"}).join("")
+      :"<p class='hint2'>Nothing overdue. </p>";
+    var mileRows=milestones().map(function(m){var pr=mileProgress(m);
+      return "<div class='listrow'><span>"+esc(m.name)+(m.done?" (done)":"")+"</span><span>"+pr.done+"/"+pr.total+" tasks · "+pr.pct+"%</span></div>"}).join("")||"<p class='hint2'>No milestones yet.</p>";
+    box.innerHTML="<div class='statgrid'>"+
+      "<div class='stat'><span>Progress</span><b>"+pct+"%</b></div>"+
+      "<div class='stat'><span>Open tasks</span><b>"+r.open+"</b></div>"+
+      "<div class='stat'><span>Overdue</span><b>"+r.overdue.length+"</b></div>"+
+      "<div class='stat'><span>High priority open</span><b>"+r.high+"</b></div>"+
+      "<div class='stat'><span>Time logged</span><b>"+fmtTime(r.mins)+"</b></div>"+
+      "<div class='stat'><span>Estimated</span><b>"+r.est+"h</b></div>"+
+      "<div class='stat'><span>Done</span><b>"+r.done+" / "+r.total+"</b></div>"+
+      "<div class='stat'><span>Milestones</span><b>"+milestones().length+"</b></div></div>"+
+      "<h4>Workload by assignee</h4>"+(whoRows||"<p class='hint2'>No tasks yet.</p>")+
+      "<h4 style='margin-top:16px'>Overdue tasks</h4>"+overdueRows+
+      "<h4 style='margin-top:16px'>Milestone progress</h4>"+mileRows;
+    box.querySelectorAll("[data-edit-overdue]").forEach(function(b){
+      b.addEventListener("click",function(){openEditor(b.dataset.editOverdue)})});
+  }
+  function download(name,content,type){
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([content],{type:type}));a.download=name;
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  }
+  function exportCsv(){
+    var rows=[["Project","Task","Status","Priority","Assignee","Due","Estimate hours","Milestone","Blocked by","Subtasks done","Subtasks total","Comments","Minutes logged"]];
+    tasks().forEach(function(t){var b=t.blockedBy?find(t.blockedBy):null;
+      rows.push([project().name,t.title,colLabel(t.col),t.priority,t.who,t.due||"",t.estimateHrs||0,mileName(t.milestoneId),b?b.title:"",
+        t.subtasks.filter(function(x){return x.done}).length,t.subtasks.length,t.comments.length,timeMins(t)])});
+    var csv=rows.map(function(r){return r.map(function(v){return '"'+String(v==null?"":v).replace(/"/g,'""')+'"'}).join(",")}).join("\r\n");
+    download("flowboard-tasks.csv",csv,"text/csv");
+    var msg="Downloaded flowboard-tasks.csv ("+(rows.length-1)+" tasks from "+project().name+").";
+    $("reportMsg").textContent=msg;statusEl.textContent=msg;
+  }
+  $("exportCsv").addEventListener("click",exportCsv);
+  $("exportCsv2").addEventListener("click",exportCsv);
+  $("exportJson").addEventListener("click",function(){
+    download("flowboard-project.json",JSON.stringify({project:project(),milestones:milestones(),tasks:tasks()},null,2),"application/json");
+    $("reportMsg").textContent="Downloaded flowboard-project.json for "+project().name+".";
+  });
+  $("copySummary").addEventListener("click",function(){
+    var r=reportData();
+    var text=project().name+": "+r.done+"/"+r.total+" done ("+(r.total?Math.round(r.done/r.total*100):0)+"%), "+r.open+" open, "+r.overdue.length+" overdue, "+fmtTime(r.mins)+" logged.";
+    function done(){$("reportMsg").textContent="Project summary copied: "+text}
+    if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done,function(){fallback()})}else fallback();
+    function fallback(){var ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();
+      try{document.execCommand("copy");done()}catch(e){$("reportMsg").textContent=text}ta.remove()}
+  });
+  $("notifyBtn").addEventListener("click",function(){
+    $("reportMsg").textContent="Honest limit: email/SMS are not connected in this demo or the base build, and nothing is faked. Assignments, comments and overdue items are in-app only until you connect a mail/SMS provider on your own hosting.";
+  });
+  /* Pricing: honest simulation, no checkout */
+  document.querySelectorAll(".plan-btn").forEach(function(btn){btn.addEventListener("click",function(){
+    $("planMsg").innerHTML="<strong>"+esc(btn.dataset.plan)+" selected (demo).</strong> No checkout or payment gateway is connected and plan limits are not enforced in this build — nothing was charged. Try the working board above, or get the code: <a href='https://github.com/shubhamgautambagde/project-management-software'>github.com/shubhamgautambagde/project-management-software</a>";
+    $("planMsg").scrollIntoView({behavior:"smooth",block:"center"});
+  })});
+  render();
+  if("IntersectionObserver" in window){
+    var io=new IntersectionObserver(function(entries){
+      entries.forEach(function(en){if(en.isIntersecting){en.target.classList.add("in");io.unobserve(en.target)}});
+    },{threshold:.12});
+    document.querySelectorAll(".reveal").forEach(function(el){io.observe(el)});
+  }else{
+    document.querySelectorAll(".reveal").forEach(function(el){el.classList.add("in")});
+  }
+})();
+</script>
+</body>
+</html>
