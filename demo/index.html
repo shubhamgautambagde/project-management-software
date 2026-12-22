@@ -68,7 +68,10 @@ form.add select{padding-right:34px;text-overflow:ellipsis}
 label{font-size:.85rem;font-weight:700;color:var(--muted);display:block;margin-bottom:5px}
 input,select,textarea{width:100%;padding:11px 12px;border-radius:12px;border:1px solid var(--line);background:#141c42;color:var(--ink);font:inherit}
 input::placeholder{color:#7f8ac2}
-.filters{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:10px}
+.filters{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.filters>*{min-width:0}
+.filters>:first-child{grid-column:1/-1}
+.filters select{padding-right:34px}
 .board{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:8px}
 .col{background:rgba(0,0,0,.25);border:1px solid var(--line);border-radius:var(--radius);padding:14px;min-height:260px}
 .col.dragover{outline:2px dashed var(--cyan);outline-offset:-6px}
